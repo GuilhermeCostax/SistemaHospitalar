@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import br.com.hospital.enums.Especialidade;
 import br.com.hospital.enums.SituacaoConsulta;
+import br.com.hospital.exception.ProfissionalIncompativelException;
 import br.com.hospital.exception.RegraNegocioException;
 
 class ConsultaTest {
@@ -27,7 +28,7 @@ class ConsultaTest {
     @Test
     void consultaDeRotinaExigeClinicoGeral() {
         Consulta consulta = new ConsultaRotina(paciente(), cardiologista(), DATA_FUTURA, HORA, "Avaliação");
-        RegraNegocioException erro = assertThrows(RegraNegocioException.class, consulta::validarCondicoes);
+        ProfissionalIncompativelException erro = assertThrows(ProfissionalIncompativelException.class, consulta::validarCondicoes);
         assertTrue(erro.getMessage().contains("clínico geral"));
     }
 
@@ -41,8 +42,8 @@ class ConsultaTest {
                 "Dor no peito", Especialidade.CARDIOLOGIA);
 
         assertDoesNotThrow(compativel::validarCondicoes);
-        assertThrows(RegraNegocioException.class, incompativel::validarCondicoes);
-        assertThrows(RegraNegocioException.class, comClinico::validarCondicoes);
+        assertThrows(ProfissionalIncompativelException.class, incompativel::validarCondicoes);
+        assertThrows(ProfissionalIncompativelException.class, comClinico::validarCondicoes);
     }
 
     @Test

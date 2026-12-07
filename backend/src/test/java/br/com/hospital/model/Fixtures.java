@@ -41,4 +41,8 @@ final class Fixtures {
     static Quarto quarto(TipoQuarto tipo, int capacidade) {
         return comId(new Quarto("10" + proximoId, "1º andar", tipo, capacidade));
     }
+
+    static SalaCirurgica sala() {
+        return comId(new SalaCirurgica("S" + proximoId, "Centro cirúrgico"));
+    }
 }

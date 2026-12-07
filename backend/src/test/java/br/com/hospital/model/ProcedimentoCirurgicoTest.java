@@ -14,7 +14,7 @@ import br.com.hospital.exception.RegraNegocioException;
 class ProcedimentoCirurgicoTest {
 
     private ProcedimentoCirurgico procedimento(Cirurgiao cirurgiao) {
-        return new ProcedimentoCirurgico(paciente(), cirurgiao, DATA_FUTURA, HORA,
+        return new ProcedimentoCirurgico(paciente(), cirurgiao, sala(), DATA_FUTURA, HORA, 120,
                 "Apendicectomia", TipoCirurgia.ELETIVA, "Jejum de 8 horas");
     }
 
@@ -29,16 +29,37 @@ class ProcedimentoCirurgicoTest {
     @Test
     void exigeCirurgiaoDescricaoETipo() {
         assertThrows(RegraNegocioException.class, () -> procedimento(null).validarCondicoes());
-        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(),
-                DATA_FUTURA, HORA, "", TipoCirurgia.ELETIVA, null).validarCondicoes());
-        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(),
-                DATA_FUTURA, HORA, "Biópsia", null, null).validarCondicoes());
+        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(), sala(),
+                DATA_FUTURA, HORA, 60, "", TipoCirurgia.ELETIVA, null).validarCondicoes());
+        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(), sala(),
+                DATA_FUTURA, HORA, 60, "Biópsia", null, null).validarCondicoes());
+    }
+
+    @Test
+    void exigeSalaEDuracaoValida() {
+        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(), null,
+                DATA_FUTURA, HORA, 60, "Biópsia", TipoCirurgia.ELETIVA, null).validarCondicoes());
+        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(), sala(),
+                DATA_FUTURA, HORA, 0, "Biópsia", TipoCirurgia.ELETIVA, null).validarCondicoes());
+        assertThrows(RegraNegocioException.class, () -> new ProcedimentoCirurgico(paciente(), cirurgiao(), sala(),
+                DATA_FUTURA, HORA, ProcedimentoCirurgico.DURACAO_MAXIMA_MINUTOS + 1, "Biópsia",
+                TipoCirurgia.ELETIVA, null).validarCondicoes());
+    }
+
+    @Test
+    void periodoVaiDoInicioAteOFimDaDuracao() {
+        ProcedimentoCirurgico p = procedimento(cirurgiao());
+        assertEquals(DATA_FUTURA.atTime(HORA), p.inicio());
+        assertEquals(DATA_FUTURA.atTime(HORA).plusMinutes(120), p.fim());
+        assertTrue(p.ocupaAgenda());
+        p.cancelar();
+        assertFalse(p.ocupaAgenda());
     }
 
     @Test
     void naoPodeSerAgendadoNoPassado() {
-        ProcedimentoCirurgico p = new ProcedimentoCirurgico(paciente(), cirurgiao(), LocalDate.now().minusDays(1),
-                HORA, "Biópsia", TipoCirurgia.ELETIVA, null);
+        ProcedimentoCirurgico p = new ProcedimentoCirurgico(paciente(), cirurgiao(), sala(),
+                LocalDate.now().minusDays(1), HORA, 60, "Biópsia", TipoCirurgia.ELETIVA, null);
         assertThrows(RegraNegocioException.class, p::validarCondicoes);
     }
 
@@ -84,16 +105,13 @@ class ProcedimentoCirurgicoTest {
     }
 
     @Test
-    void cirurgiaoSabeQuandoEstaOcupado() {
+    void cirurgiaoSabeSeTemProcedimentosPendentes() {
         Cirurgiao cirurgiao = cirurgiao();
         ProcedimentoCirurgico p = procedimento(cirurgiao);
         cirurgiao.registrarProcedimento(p);
-
-        assertTrue(cirurgiao.temProcedimentoEm(DATA_FUTURA, HORA));
         assertTrue(cirurgiao.temProcedimentosPendentes());
 
         p.cancelar();
-        assertFalse(cirurgiao.temProcedimentoEm(DATA_FUTURA, HORA));
         assertFalse(cirurgiao.temProcedimentosPendentes());
     }
 }

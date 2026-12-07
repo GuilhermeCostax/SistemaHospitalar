@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import br.com.hospital.enums.StatusInternacao;
 import br.com.hospital.enums.TipoQuarto;
+import br.com.hospital.exception.QuartoSemVagasException;
 import br.com.hospital.exception.RegraNegocioException;
 
 class QuartoEInternacaoTest {
@@ -36,7 +37,7 @@ class QuartoEInternacaoTest {
         quarto.ocupar();
         quarto.ocupar();
         assertFalse(quarto.temVaga());
-        assertThrows(RegraNegocioException.class, quarto::ocupar);
+        assertThrows(QuartoSemVagasException.class, quarto::ocupar);
         assertEquals(2, quarto.getOcupacao());
     }
 
@@ -103,9 +104,77 @@ class QuartoEInternacaoTest {
         lotado.ocupar();
         Internacao internacao = internar(antigo);
 
-        assertThrows(RegraNegocioException.class, () -> internacao.trocarQuarto(lotado));
+        assertThrows(QuartoSemVagasException.class, () -> internacao.trocarQuarto(lotado));
         assertSame(antigo, internacao.getQuarto());
         assertEquals(1, antigo.getOcupacao());
+    }
+
+    // ---- historico de quartos
+
+    @Test
+    void historicoGuardaQuartosEDatasDeEntradaESaida() {
+        Quarto primeiro = quarto(TipoQuarto.UTI, 1);
+        Quarto segundo = quarto(TipoQuarto.ENFERMARIA, 4);
+        Internacao internacao = internar(primeiro);
+
+        internacao.trocarQuarto(segundo, HOJE.plusDays(2));
+        internacao.darAlta(HOJE.plusDays(5));
+
+        assertEquals(2, internacao.getHistoricoQuartos().size());
+        PassagemQuarto naUti = internacao.getHistoricoQuartos().get(0);
+        PassagemQuarto naEnfermaria = internacao.getHistoricoQuartos().get(1);
+
+        assertSame(primeiro, naUti.getQuarto());
+        assertEquals(HOJE, naUti.getDataEntrada());
+        assertEquals(HOJE.plusDays(2), naUti.getDataSaida());
+
+        assertSame(segundo, naEnfermaria.getQuarto());
+        assertEquals(HOJE.plusDays(2), naEnfermaria.getDataEntrada());
+        assertEquals(HOJE.plusDays(5), naEnfermaria.getDataSaida());
+        assertFalse(naEnfermaria.isAtual());
+
+        assertTrue(internacao.usouQuarto(primeiro.getId()));
+        assertTrue(primeiro.temVaga());
+        assertTrue(segundo.temVaga());
+    }
+
+    @Test
+    void passagemAtualFicaSemDataDeSaida() {
+        Internacao internacao = internar(quarto(TipoQuarto.APARTAMENTO, 1));
+        PassagemQuarto atual = internacao.getHistoricoQuartos().get(0);
+        assertTrue(atual.isAtual());
+        assertNull(atual.getDataSaida());
+    }
+
+    @Test
+    void trocaComDataAnteriorAEntradaNoQuartoNaoMexeNaOcupacao() {
+        Quarto antigo = quarto(TipoQuarto.APARTAMENTO, 1);
+        Quarto novo = quarto(TipoQuarto.ENFERMARIA, 2);
+        Internacao internacao = internar(antigo);
+
+        assertThrows(RegraNegocioException.class, () -> internacao.trocarQuarto(novo, HOJE.minusDays(1)));
+        assertSame(antigo, internacao.getQuarto());
+        assertEquals(1, antigo.getOcupacao());
+        assertEquals(0, novo.getOcupacao());
+        assertEquals(1, internacao.getHistoricoQuartos().size());
+    }
+
+    @Test
+    void altaNaoPodeSerAntesDaEntradaNoQuartoAtual() {
+        Quarto antigo = quarto(TipoQuarto.APARTAMENTO, 1);
+        Quarto novo = quarto(TipoQuarto.ENFERMARIA, 2);
+        Internacao internacao = internar(antigo);
+        internacao.trocarQuarto(novo, HOJE.plusDays(3));
+
+        assertThrows(RegraNegocioException.class, () -> internacao.darAlta(HOJE.plusDays(1)));
+        assertEquals(1, novo.getOcupacao());
+        assertEquals(StatusInternacao.EM_ANDAMENTO, internacao.getStatus());
+    }
+
+    @Test
+    void historicoNaoPodeSerAlteradoPorFora() {
+        Internacao internacao = internar(quarto(TipoQuarto.UTI, 1));
+        assertThrows(UnsupportedOperationException.class, () -> internacao.getHistoricoQuartos().clear());
     }
 
     @Test
