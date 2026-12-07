@@ -1,25 +1,24 @@
 # HSoft — Frontend
 
-Interface em React para a **parte 1 da Sprint 1** do Sistema Hospitalar: telas sem funcionalidade de negócio. Os registros são fictícios. Não há API, backend, autenticação, banco de dados, persistência, validação de conflitos ou alteração de registros.
+Interface em React do Sistema Hospitalar. Na Sprint 1 as telas usavam dados fictícios. Desde a Sprint 3 todas as telas leem e gravam pela API REST do backend (Spring Boot + banco H2), e as regras de negócio são validadas pelo servidor.
 
 ## Executar
 
-Requisito: Node.js 20.19+ ou 22.12+ com npm.
+Requisitos: Node.js 20.19+ ou 22.12+ com npm, e o backend rodando em `http://localhost:8080` (veja o README principal).
 
 ```bash
-cd frontend
-npm install
-npm run dev
+cd backend && mvn spring-boot:run     # em um terminal
+cd frontend && npm install && npm run dev   # em outro
 ```
 
-Abra o endereço mostrado pelo Vite, normalmente `http://localhost:5173`.
+Abra o endereço mostrado pelo Vite, normalmente `http://localhost:5173`. Em desenvolvimento, o Vite repassa as chamadas de `/api/...` para `http://localhost:8080` (proxy em `vite.config.js`), sem problemas de CORS. Se o backend estiver parado, as telas mostram "Não foi possível conectar ao servidor" com a opção de tentar novamente.
 
 ```bash
 npm run build
 npm run preview
 ```
 
-O build é gerado em `dist/`. A navegação utiliza `HashRouter`, permitindo servir os arquivos em uma hospedagem estática sem configurar redirecionamentos para as rotas. O caminho base do Vite é `/`; ajuste `base` em `vite.config.js` caso publique em um subdiretório.
+O build é gerado em `dist/`. A navegação usa `HashRouter`. Para publicar com a API em outro endereço, defina `VITE_API_URL` (por exemplo `VITE_API_URL=https://servidor/api npm run build`).
 
 ## Organização
 
@@ -27,8 +26,8 @@ O build é gerado em `dist/`. A navegação utiliza `HashRouter`, permitindo ser
 frontend/
 ├── public/                 # Recursos estáticos
 ├── src/
-│   ├── components/         # Elementos reutilizáveis de interface
-│   ├── data/               # Dados fictícios e formatadores
+│   ├── api.js              # Cliente HTTP, carregamento (useLoad), rótulos dos enums e formatação de datas
+│   ├── components/         # Elementos reutilizáveis de interface (campos controlados, mensagens de erro)
 │   ├── layouts/            # Estrutura principal da aplicação
 │   ├── pages/              # Componentes JSX das telas
 │   ├── styles/             # Todos os estilos da aplicação
@@ -40,37 +39,28 @@ frontend/
 │   └── main.jsx            # Entrada da aplicação
 ├── index.html
 ├── package.json
-└── vite.config.js
+└── vite.config.js          # Proxy /api -> backend
 ```
 
-## Telas entregues
+## Telas
 
-| Área | Telas e informações |
+| Área | Telas e operações |
 | --- | --- |
-| Visão geral | Indicadores, agenda do dia, ocupação e acesso rápido |
-| Pacientes | Listagem, cadastro, edição e detalhes; nome, CPF, nascimento, telefone, endereço e e-mail |
-| Profissionais | Listagem, cadastro, edição e detalhes; nome, registro profissional, especialidade, telefone e e-mail |
-| Consultas | Listagem, agendamento, edição, detalhes, remarcação, cancelamento e finalização; paciente, profissional, data, horário, motivo e observações médicas |
-| Internações | Listagem, registro, edição, detalhes, troca de quarto e alta; paciente, profissional, quarto, entrada, previsão de alta, alta efetiva e observações |
-| Quartos | Visão dos quartos, cadastro, edição e detalhes; número, andar, capacidade, ocupação e situação |
-| Disponibilidade | Agenda ilustrativa por profissional e vagas por quarto |
-| Histórico médico | Seleção de paciente e linha do tempo de consultas, internações e observações |
-| Registro inexistente | Tela de retorno para URLs ou IDs inválidos |
+| Visão geral | Indicadores do banco: pacientes, consultas de hoje, internações ativas, ocupação dos leitos, atendimentos por modalidade e por profissional |
+| Pacientes | Listagem com busca e filtro por situação (internado/ativo), cadastro, edição, detalhes e exclusão |
+| Profissionais | Listagem com filtro por categoria, cadastro (clínico geral, especialista ou cirurgião), edição, detalhes com os atendimentos e exclusão |
+| Consultas | Listagem com filtro por situação, agendamento (rotina ou especializada), confirmação, início, finalização com observações, remarcação, cancelamento e "não compareceu" |
+| Internações | Listagem com filtro por status, registro (somente quartos com vaga), edição da previsão de alta, troca de quarto, alta e histórico de quartos |
+| Quartos | Cartões com ocupação, filtros por tipo e vagas, cadastro, edição, detalhes e exclusão |
+| Disponibilidade | Agenda de cada profissional no dia escolhido (consultas e cirurgias) e vagas por quarto |
+| Histórico médico | Linha do tempo do paciente: consultas, emergências, cirurgias e internações |
+| Registro inexistente | Tela de retorno para URLs ou IDs inválidos (404 da API) |
 
-## Limites desta entrega
+## Erros e regras de negócio
 
-- Links e menu permitem navegar e abrir todas as telas; o menu móvel pode ser aberto e fechado.
-- Campos permitem visualizar e preencher formulários, sem salvar ou validar os dados.
-- Busca, filtros e data de referência são elementos visuais; não filtram os exemplos.
-- Botões de salvar, excluir, finalizar, cancelar ou registrar alta ficam desabilitados.
-- Datas, indicadores e horários são fixos e ilustrativos, não representam informações em tempo real.
-- O histórico preserva a associação entre os exemplos de pacientes e atendimentos.
-- A interface exibe as condições de disponibilidade, capacidade e horários. Aplicar essas regras pertence às próximas etapas.
-- As fontes são carregadas do Google Fonts; a interface utiliza fontes de fallback quando estiver offline.
+As regras (conflito de agenda, profissional incompatível, quarto sem vagas, transições de situação, datas) são aplicadas pelo backend. Quando uma operação é recusada, o formulário continua preenchido e mostra a mensagem do campo `erro` devolvida pela API. Os formulários também ajudam o usuário: listam só profissionais compatíveis com o tipo de consulta e só quartos com vaga.
 
-## Referências
-
-As telas seguem o PDF de orientações de Programação Modular de 2026, o diagrama UML e os cartões CRC vinculados no README principal. A arquitetura em camadas, a API Spring Boot, a persistência e os testes de regras de negócio mencionados no trabalho ficam fora desta entrega de frontend.
+As fontes são carregadas do Google Fonts; sem internet, a interface usa as fontes de fallback.
 
 ## Organização do CSS
 

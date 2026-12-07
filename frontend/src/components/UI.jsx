@@ -5,8 +5,10 @@ import "../styles/components/Person.css";
 import "../styles/components/Toolbar.css";
 import "../styles/components/Form.css";
 import "../styles/components/DetailGrid.css";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUpRight,
   ChevronRight,
@@ -43,19 +45,15 @@ export function PageHeader({
     </div>
   );
 }
+const GREEN = ["Disponível", "Concluída", "Concluído", "Alta realizada", "Confirmada", "Ativo"];
+const AMBER = ["Internado", "Em atendimento", "Em andamento", "Ocupado", "Lotado", "Aguardando avaliação"];
+const GRAY = ["Cancelada", "Cancelado", "Não compareceu"];
 export function Badge({ children }) {
-  const tone = [
-    "Disponível",
-    "Concluída",
-    "Alta realizada",
-    "Confirmada",
-  ].includes(children)
+  const tone = GREEN.includes(children)
     ? "green"
-    : ["Internado", "Em atendimento", "Em andamento", "Ocupado"].includes(
-          children,
-        )
+    : AMBER.includes(children)
       ? "amber"
-      : children === "Cancelada"
+      : GRAY.includes(children)
         ? "gray"
         : "blue";
   return (
@@ -122,7 +120,13 @@ export function Metric({ label, value, caption, icon: Icon, tone = "teal" }) {
     </div>
   );
 }
-export function Table({ columns, rows, renderRow }) {
+export function Table({ columns, rows, renderRow, empty = "Nenhum registro encontrado." }) {
+  if (!rows.length)
+    return (
+      <div className="table-scroll">
+        <p className="empty-row">{empty}</p>
+      </div>
+    );
   return (
     <div className="table-scroll">
       <table>
@@ -146,45 +150,100 @@ export function RowLink({ to, label = "Detalhes" }) {
     </Link>
   );
 }
-export function PreviewNote() {
+/** Mensagem de erro (tone="error") ou informativa vinda da API. */
+export function Notice({ children, tone = "info" }) {
+  if (!children) return null;
   return (
-    <div className="preview-note">
-      <Info size={16} />
-      <span>
-        Protótipo da Sprint 1. Dados fictícios; ações de cadastro e atendimento
-        são apenas demonstrativas.
-      </span>
+    <div className={`preview-note ${tone}`} role={tone === "error" ? "alert" : "status"}>
+      {tone === "error" ? <AlertCircle size={16} /> : <Info size={16} />}
+      <span>{children}</span>
     </div>
   );
 }
-export function Toolbar({ placeholder, filters = [] }) {
+/** Estado de carregamento de uma tela: mostra "Carregando" ou o erro com opcao de tentar de novo. */
+export function LoadState({ loading, error, onRetry }) {
+  if (error)
+    return (
+      <div className="preview-note error" role="alert">
+        <AlertCircle size={16} />
+        <span>
+          {error.message}{" "}
+          {onRetry && (
+            <button type="button" className="inline-button" onClick={onRetry}>
+              Tentar novamente
+            </button>
+          )}
+        </span>
+      </div>
+    );
+  if (loading)
+    return (
+      <div className="preview-note">
+        <Info size={16} />
+        <span>Carregando informações…</span>
+      </div>
+    );
+  return null;
+}
+/**
+ * Busca por texto e filtros (selects). filters: [{ label, value, onChange, options: [{value,label}] }]
+ */
+export function Toolbar({ placeholder, search, onSearch, filters = [] }) {
   return (
     <div className="toolbar">
       <label className="search">
         <Search size={18} />
-        <input aria-label={placeholder} placeholder={placeholder} />
+        <input
+          aria-label={placeholder}
+          placeholder={placeholder}
+          value={search ?? ""}
+          onChange={(e) => onSearch?.(e.target.value)}
+        />
       </label>
       <div className="filters">
         {filters.map((f) => (
-          <select key={f} aria-label={f} defaultValue="">
-            <option value="">{f}</option>
-            <option>Todos</option>
+          <select
+            key={f.label}
+            aria-label={f.label}
+            value={f.value ?? ""}
+            onChange={(e) => f.onChange(e.target.value)}
+          >
+            <option value="">{f.label}: todos</option>
+            {f.options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
           </select>
         ))}
       </div>
     </div>
   );
 }
+/** Estado de um formulario controlado: values, set(nome, valor) e bind(nome) para os Fields. */
+export function useForm(initial) {
+  const [values, setValues] = useState(initial);
+  const set = (name, value) => setValues((v) => ({ ...v, [name]: value }));
+  const bind = (name) => ({ name, value: values[name], onChange: set });
+  return { values, set, bind, reset: setValues };
+}
 export function Field({
   label,
+  name,
   type = "text",
   value,
+  onChange,
   options,
   wide,
   hint,
   required = true,
+  disabled,
+  min,
+  max,
 }) {
-  const id = label.toLowerCase().replace(/[^a-z0-9]/g, "-");
+  const id = name || label.toLowerCase().replace(/[^a-z0-9]/g, "-");
+  const change = (e) => onChange?.(name, e.target.value);
+  const common = { id, name, value: value ?? "", onChange: change, required, disabled };
   return (
     <div className={`field ${wide ? "wide" : ""}`}>
       <label htmlFor={id}>
@@ -192,7 +251,7 @@ export function Field({
         {required && <span className="required"> *</span>}
       </label>
       {options ? (
-        <select id={id} defaultValue={value || ""}>
+        <select {...common}>
           <option value="">Selecione uma opção</option>
           {options.map((o) => (
             <option
@@ -204,34 +263,24 @@ export function Field({
           ))}
         </select>
       ) : type === "textarea" ? (
-        <textarea
-          id={id}
-          defaultValue={value}
-          placeholder="Escreva as informações aqui…"
-          rows={4}
-        />
+        <textarea {...common} placeholder="Escreva as informações aqui…" rows={4} />
       ) : (
-        <input id={id} type={type} defaultValue={value} placeholder={label} />
+        <input {...common} type={type} placeholder={label} min={min} max={max} />
       )}{" "}
       {hint && <small>{hint}</small>}
     </div>
   );
 }
-export function FormActions({ back, label = "Salvar cadastro" }) {
+export function FormActions({ back, label = "Salvar cadastro", busy }) {
   return (
     <div className="form-actions">
-      <span>* Campos obrigatórios na versão final</span>
+      <span>* Campos obrigatórios</span>
       <div>
         <Link className="button secondary" to={back}>
           Voltar
         </Link>
-        <button
-          className="button primary"
-          type="button"
-          disabled
-          title="Disponível em uma próxima etapa do projeto"
-        >
-          {label}
+        <button className="button primary" type="submit" disabled={busy}>
+          {busy ? "Salvando…" : label}
         </button>
       </div>
     </div>

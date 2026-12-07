@@ -167,3 +167,20 @@
         padding-inline: 18px
     }
 }
+
+.action-list>button {
+    cursor: pointer
+}
+
+.action-list>button.neutral {
+    color: #6f927d
+}
+
+.action-list>button:hover:not(:disabled) {
+    background: #f3f9f5
+}
+
+.action-list>button:disabled {
+    cursor: not-allowed;
+    opacity: .6
+}

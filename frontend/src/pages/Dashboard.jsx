@@ -5,34 +5,42 @@ import {
   BedDouble,
   CalendarDays,
   Check,
+  ClipboardList,
   Clock3,
   Plus,
   Stethoscope,
   Users,
 } from "lucide-react";
-import {
-  admissions,
-  consultations,
-  findPatient,
-  findProfessional,
-  patients,
-  professionals,
-  rooms,
-} from "../data/mockData";
-import {
-  Badge,
-  Metric,
-  PageHeader,
-  Panel,
-  Person,
-  RowLink,
-  Table,
-} from "../components/UI";
+import { api, categorias, modalidades, query, statusLabel, timeLabel, today, useLoad } from "../api";
+import { Badge, LoadState, Metric, PageHeader, Panel, Person, RowLink, Table } from "../components/UI";
+
+const pad = (n) => String(n ?? 0).padStart(2, "0");
+const inicioDoMes = () => `${today().slice(0, 8)}01`;
+const dataPorExtenso = () =>
+  new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+
 export default function Dashboard() {
-  const today = consultations.filter((c) => c.date === "2026-10-06");
-  const active = admissions.filter((a) => !a.discharge);
-  const capacity = rooms.reduce((n, r) => n + r.capacity, 0);
-  const occupied = rooms.reduce((n, r) => n + r.occupied, 0);
+  const hoje = today();
+  const { data, loading, error, reload } = useLoad(
+    () =>
+      Promise.all([
+        api.get("/pacientes"),
+        api.get("/profissionais"),
+        api.get(`/consultas${query({ de: hoje, ate: hoje, ordenarPor: "DATA" })}`),
+        api.get("/internacoes?status=EM_ANDAMENTO"),
+        api.get("/quartos"),
+        // indicadores gerenciais do mes corrente
+        api.get(`/indicadores${query({ de: inicioDoMes(), ate: hoje })}`),
+        api.get("/emergencias?status=AGUARDANDO_AVALIACAO&ordenarPor=PRIORIDADE"),
+      ]),
+    [hoje],
+  );
+  const [pacientes, profissionais, consultasHoje, ativas, quartos, painel, fila] = data ?? [[], [], [], [], [], null, []];
+  const ind = painel?.quartos;
+  const capacity = ind?.leitosTotais ?? 0;
+  const occupied = ind?.leitosOcupados ?? 0;
+  const percent = capacity ? Math.round((occupied / capacity) * 100) : 0;
+  const emAtendimento = consultasHoje.filter((c) => c.situacao === "EM_ATENDIMENTO").length;
   return (
     <>
       <PageHeader
@@ -44,8 +52,10 @@ export default function Dashboard() {
       />
       <div className="date-line">
         <CalendarDays size={15} />
-        Terça-feira, 06 de outubro de 2026<span>•</span>Dados de demonstração
+        {dataPorExtenso()}
+        <span>•</span>Dados do banco do sistema
       </div>
+      <LoadState loading={loading && !data} error={error} onRetry={reload} />
       <section className="welcome-banner">
         <div>
           <span className="banner-tag">
@@ -84,58 +94,51 @@ export default function Dashboard() {
       <div className="metrics">
         <Metric
           label="Pacientes cadastrados"
-          value={patients.length.toString().padStart(2, "0")}
+          value={pad(pacientes.length)}
           caption="Pessoas no centro do cuidado"
           icon={Users}
         />
         <Metric
           label="Consultas hoje"
-          value="03"
-          caption="1 atendimento em andamento"
+          value={pad(consultasHoje.length)}
+          caption={`${emAtendimento} atendimento(s) em andamento`}
           icon={CalendarDays}
           tone="blue"
         />
         <Metric
           label="Internações ativas"
-          value={active.length.toString().padStart(2, "0")}
+          value={pad(ativas.length)}
           caption="Acompanhamento contínuo"
           icon={BedDouble}
           tone="orange"
         />
         <Metric
           label="Profissionais"
-          value={professionals.length.toString().padStart(2, "0")}
-          caption="2 disponíveis para atendimento"
+          value={pad(profissionais.length)}
+          caption={`${fila.length} emergência(s) aguardando avaliação`}
           icon={Stethoscope}
           tone="purple"
         />
       </div>
       <div className="dashboard-grid">
-        <Panel
-          title="Agenda do dia"
-          subtitle="Terça-feira, 06 de outubro"
-          to="/consultas"
-          link="Ver agenda"
-        >
+        <Panel title="Agenda do dia" subtitle={dataPorExtenso()} to="/consultas" link="Ver agenda">
           <Table
             columns={["Horário", "Paciente / profissional", "Situação", ""]}
-            rows={today}
+            rows={consultasHoje}
+            empty="Nenhuma consulta para hoje."
             renderRow={(c) => (
               <tr key={c.id}>
                 <td>
                   <span className="time">
                     <Clock3 size={14} />
-                    {c.time}
+                    {timeLabel(c.hora)}
                   </span>
                 </td>
                 <td>
-                  <Person
-                    {...findPatient(c.patientId)}
-                    secondary={findProfessional(c.professionalId).name}
-                  />
+                  <Person name={c.paciente.nome} secondary={c.medico.nome} />
                 </td>
                 <td>
-                  <Badge>{c.status}</Badge>
+                  <Badge>{statusLabel(c.situacao)}</Badge>
                 </td>
                 <td>
                   <RowLink to={`/consultas/${c.id}`} label="Ver" />
@@ -144,29 +147,24 @@ export default function Dashboard() {
             )}
           />
           <div className="panel-footer">
-            <span>{today.length} consultas previstas para hoje</span>
+            <span>{consultasHoje.length} consulta(s) prevista(s) para hoje</span>
             <Link to="/consultas/novo">
               <Plus size={14} />
               Nova consulta
             </Link>
           </div>
         </Panel>
-        <Panel
-          title="Ocupação de quartos"
-          subtitle="Disponibilidade dos leitos"
-          to="/quartos"
-          link="Ver quartos"
-        >
+        <Panel title="Ocupação de quartos" subtitle="Disponibilidade dos leitos" to="/quartos" link="Ver quartos">
           <div className="occupancy">
             <div className="occupancy-value">
               <strong>
-                {Math.round((occupied / capacity) * 100)}
+                {percent}
                 <small>%</small>
               </strong>
               <span>de ocupação</span>
             </div>
             <div className="occupancy-track">
-              <span style={{ width: `${(occupied / capacity) * 100}%` }} />
+              <span style={{ width: `${percent}%` }} />
             </div>
             <div className="occupancy-legend">
               <span>
@@ -179,45 +177,73 @@ export default function Dashboard() {
               </span>
             </div>
             <div className="room-summary">
-              {rooms.slice(0, 3).map((r) => (
+              {quartos.slice(0, 3).map((r) => (
                 <div key={r.id}>
                   <span className="room-mini-icon">
                     <BedDouble size={16} />
                   </span>
                   <div>
-                    <strong>Quarto {r.number}</strong>
+                    <strong>Quarto {r.numero}</strong>
                     <small>
-                      {r.floor} · {r.occupied}/{r.capacity} leitos
+                      {r.andar} · {r.ocupacao}/{r.capacidade} leitos
                     </small>
                   </div>
-                  <Badge>{r.status}</Badge>
+                  <Badge>{r.disponivel ? "Disponível" : "Lotado"}</Badge>
                 </div>
               ))}
             </div>
           </div>
         </Panel>
       </div>
+      {painel && (
+        <div className="dashboard-grid">
+          <Panel
+            title="Atendimentos por modalidade"
+            subtitle={`Consultas realizadas no mês: ${painel.consultasRealizadas.quantidade}`}
+          >
+            <div className="occupancy">
+              <div className="room-summary">
+                {Object.entries(painel.atendimentosPorModalidade).map(([m, n]) => (
+                  <div key={m}>
+                    <span className="room-mini-icon">
+                      <ClipboardList size={16} />
+                    </span>
+                    <div>
+                      <strong>{modalidades[m] ?? m}</strong>
+                      <small>no período</small>
+                    </div>
+                    <Badge>{`${n}`}</Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Panel>
+          <Panel title="Atendimentos por profissional" subtitle="Indicador gerencial do mês" to="/profissionais" link="Ver equipe">
+            <div className="occupancy">
+              <div className="room-summary">
+                {painel.atendimentosPorProfissional.map((p) => (
+                  <div key={p.profissionalId}>
+                    <span className="room-mini-icon">
+                      <Stethoscope size={16} />
+                    </span>
+                    <div>
+                      <strong>{p.nome}</strong>
+                      <small>{categorias[p.categoria] ?? p.categoria}</small>
+                    </div>
+                    <Badge>{`${p.quantidade}`}</Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Panel>
+        </div>
+      )}
       <Panel title="Acesso rápido" subtitle="O que você precisa fazer agora?">
         <div className="quick-actions">
           {[
-            [
-              "Cadastrar paciente",
-              "Organize os dados de um novo paciente",
-              "/pacientes/novo",
-              Users,
-            ],
-            [
-              "Registrar internação",
-              "Prepare um novo acolhimento",
-              "/internacoes/novo",
-              BedDouble,
-            ],
-            [
-              "Consultar histórico",
-              "Veja a jornada de cada paciente",
-              "/historico",
-              ClipboardIcon,
-            ],
+            ["Cadastrar paciente", "Organize os dados de um novo paciente", "/pacientes/novo", Users],
+            ["Registrar internação", "Prepare um novo acolhimento", "/internacoes/novo", BedDouble],
+            ["Consultar histórico", "Veja a jornada de cada paciente", "/historico", ClipboardList],
           ].map(([title, desc, path, Icon]) => (
             <Link key={path} to={path}>
               <span className="quick-icon">
@@ -235,4 +261,3 @@ export default function Dashboard() {
     </>
   );
 }
-const ClipboardIcon = CalendarDays;

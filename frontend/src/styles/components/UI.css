@@ -196,3 +196,28 @@
         padding: 12px
     }
 }
+
+/* Mensagens da API (erro de regra de negocio, falha de conexao) */
+.preview-note.error {
+    background: #fbf0ee;
+    border-color: #f1d9d4;
+    color: #a4645a
+}
+
+.inline-button {
+    border: 0;
+    background: none;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer
+}
+
+.empty-row {
+    padding: 22px;
+    text-align: center;
+    color: #95a99b;
+    font-size: 11px
+}

@@ -1,151 +1,167 @@
-import { patients, professionals, consultations, admissions, findPatient, findProfessional, findRoom, dateLabel } from "../data/mockData";
-import { Badge, PageHeader, Panel, Person, PreviewNote, RowLink, Table, Toolbar } from "../components/UI";
+import { useState } from "react";
+import {
+  api,
+  asOptions,
+  atuacao,
+  categorias,
+  code,
+  dateLabel,
+  query,
+  situacoes,
+  statusInternacao,
+  statusLabel,
+  timeLabel,
+  useLoad,
+} from "../api";
+import { Badge, LoadState, PageHeader, Panel, Person, RowLink, Table, Toolbar } from "../components/UI";
 import "../styles/pages/Directory.css";
 
+const normalize = (s) =>
+  (s ?? "").toString().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+// cada tipo diz de onde vem a lista, como filtrar e como desenhar a linha
 const config = {
   pacientes: {
     title: "Pacientes",
     description: "Dados organizados para um cuidado mais próximo.",
     action: "Cadastrar paciente",
-    columns: [
-      "Paciente",
-      "CPF",
-      "Telefone",
-      "Último atendimento",
-      "Situação",
-      "",
-    ],
-    data: patients,
+    search: "Buscar por nome ou CPF",
+    columns: ["Paciente", "CPF", "Telefone", "Nascimento", "Situação", ""],
+    filter: { label: "Situação", options: [{ value: "Internado", label: "Internado" }, { value: "Ativo", label: "Ativo" }] },
+    // a situacao do paciente vem das internacoes em andamento
+    load: async (filtro) => {
+      const [pacientes, internados] = await Promise.all([
+        api.get("/pacientes"),
+        api.get("/internacoes?status=EM_ANDAMENTO"),
+      ]);
+      const ids = new Set(internados.map((i) => i.paciente.id));
+      return pacientes
+        .map((p) => ({ ...p, situacao: ids.has(p.id) ? "Internado" : "Ativo" }))
+        .filter((p) => !filtro || p.situacao === filtro);
+    },
+    text: (r) => `${r.nome} ${r.cpf}`,
+    row: (r) => (
+      <>
+        <td>
+          <Person name={r.nome} secondary={r.email} />
+        </td>
+        <td>{r.cpf}</td>
+        <td>{r.telefone ?? "—"}</td>
+        <td>{dateLabel(r.dataNascimento)}</td>
+        <td>
+          <Badge>{r.situacao}</Badge>
+        </td>
+      </>
+    ),
   },
   profissionais: {
     title: "Profissionais da saúde",
     description: "Conheça a equipe responsável por cada atendimento.",
     action: "Cadastrar profissional",
-    columns: [
-      "Profissional",
-      "Registro profissional",
-      "Especialidade",
-      "Disponibilidade",
-      "",
-    ],
-    data: professionals,
+    search: "Buscar por nome ou registro",
+    columns: ["Profissional", "Registro profissional", "Categoria", "Atuação", ""],
+    filter: { label: "Categoria", options: asOptions(categorias) },
+    load: async (filtro) => {
+      const lista = await api.get("/profissionais");
+      return lista.filter((p) => !filtro || p.categoria === filtro);
+    },
+    text: (r) => `${r.nome} ${r.registro}`,
+    row: (r) => (
+      <>
+        <td>
+          <Person name={r.nome} secondary={r.email} />
+        </td>
+        <td>{r.registro}</td>
+        <td>{categorias[r.categoria]}</td>
+        <td>{atuacao(r)}</td>
+      </>
+    ),
   },
   consultas: {
     title: "Consultas",
     description: "Uma visão clara de cada atendimento agendado.",
     action: "Agendar consulta",
-    columns: [
-      "Código / data",
-      "Paciente",
-      "Profissional",
-      "Horário",
-      "Situação",
-      "",
-    ],
-    data: consultations,
+    search: "Buscar por paciente, profissional ou código",
+    columns: ["Código / data", "Paciente", "Profissional", "Horário", "Situação", ""],
+    filter: { label: "Situação", options: asOptions(situacoes) },
+    // o filtro de situacao e feito pela API (GET /consultas?situacao=)
+    load: (filtro) => api.get(`/consultas${query({ situacao: filtro, ordenarPor: "DATA" })}`),
+    text: (r) => `${code("CON", r.id)} ${r.paciente.nome} ${r.medico.nome}`,
+    row: (r) => (
+      <>
+        <td>
+          <strong>{code("CON", r.id)}</strong>
+          <small className="cell-small">{dateLabel(r.data)}</small>
+        </td>
+        <td>
+          <Person name={r.paciente.nome} />
+        </td>
+        <td>{r.medico.nome}</td>
+        <td>{timeLabel(r.hora)}</td>
+        <td>
+          <Badge>{statusLabel(r.situacao)}</Badge>
+        </td>
+      </>
+    ),
   },
   internacoes: {
     title: "Internações",
-    description:
-      "Acompanhe o acolhimento, os quartos e as altas dos pacientes.",
+    description: "Acompanhe o acolhimento, os quartos e as altas dos pacientes.",
     action: "Registrar internação",
-    columns: [
-      "Código / entrada",
-      "Paciente",
-      "Responsável",
-      "Quarto",
-      "Situação",
-      "",
-    ],
-    data: admissions,
+    search: "Buscar por paciente, quarto ou código",
+    columns: ["Código / entrada", "Paciente", "Responsável", "Quarto", "Situação", ""],
+    filter: { label: "Situação", options: asOptions(statusInternacao) },
+    load: (filtro) => api.get(`/internacoes${query({ status: filtro })}`),
+    text: (r) => `${code("INT", r.id)} ${r.paciente.nome} ${r.quarto.numero}`,
+    row: (r) => (
+      <>
+        <td>
+          <strong>{code("INT", r.id)}</strong>
+          <small className="cell-small">{dateLabel(r.dataEntrada)}</small>
+        </td>
+        <td>
+          <Person name={r.paciente.nome} />
+        </td>
+        <td>{r.medico.nome}</td>
+        <td>
+          <span className="room-number">{r.quarto.numero}</span>
+        </td>
+        <td>
+          <Badge>{statusLabel(r.status)}</Badge>
+        </td>
+      </>
+    ),
   },
 };
+
 export default function Directory({ type }) {
   const c = config[type];
+  const [search, setSearch] = useState("");
+  const [filtro, setFiltro] = useState("");
+  const { data, loading, error, reload } = useLoad(() => c.load(filtro), [type, filtro]);
+  const all = data ?? [];
+  const rows = all.filter((r) => normalize(c.text(r)).includes(normalize(search)));
   return (
     <>
-      <PageHeader
-        title={c.title}
-        description={c.description}
-        action={c.action}
-        to={`/${type}/novo`}
-      />
-      <PreviewNote />
+      <PageHeader title={c.title} description={c.description} action={c.action} to={`/${type}/novo`} />
+      <LoadState loading={loading && !data} error={error} onRetry={reload} />
       <Panel
         title={`Todos os ${type === "internacoes" ? "registros de internação" : type === "consultas" ? "atendimentos" : type}`}
-        subtitle={`${c.data.length} registros demonstrativos`}
+        subtitle={`${all.length} registro(s) no banco de dados`}
       >
         <Toolbar
-          placeholder={`Buscar ${type === "pacientes" ? "por nome ou CPF" : type === "profissionais" ? "por nome ou registro" : "por paciente ou código"}`}
-          filters={
-            type === "profissionais"
-              ? ["Especialidade", "Disponibilidade"]
-              : ["Situação"]
-          }
+          placeholder={c.search}
+          search={search}
+          onSearch={setSearch}
+          filters={[{ ...c.filter, value: filtro, onChange: setFiltro }]}
         />
         <Table
           columns={c.columns}
-          rows={c.data}
+          rows={rows}
+          empty={loading ? "Carregando…" : "Nenhum registro encontrado."}
           renderRow={(r) => (
             <tr key={r.id}>
-              {type === "pacientes" ? (
-                <>
-                  <td>
-                    <Person {...r} secondary={r.email} />
-                  </td>
-                  <td>{r.cpf}</td>
-                  <td>{r.phone}</td>
-                  <td>{r.last}</td>
-                  <td>
-                    <Badge>{r.status}</Badge>
-                  </td>
-                </>
-              ) : type === "profissionais" ? (
-                <>
-                  <td>
-                    <Person {...r} secondary={r.email} />
-                  </td>
-                  <td>{r.registration}</td>
-                  <td>{r.specialty}</td>
-                  <td>
-                    <Badge>{r.status}</Badge>
-                  </td>
-                </>
-              ) : type === "consultas" ? (
-                <>
-                  <td>
-                    <strong>{r.code}</strong>
-                    <small className="cell-small">{dateLabel(r.date)}</small>
-                  </td>
-                  <td>
-                    <Person {...findPatient(r.patientId)} />
-                  </td>
-                  <td>{findProfessional(r.professionalId).name}</td>
-                  <td>{r.time}</td>
-                  <td>
-                    <Badge>{r.status}</Badge>
-                  </td>
-                </>
-              ) : (
-                <>
-                  <td>
-                    <strong>{r.code}</strong>
-                    <small className="cell-small">{dateLabel(r.entry)}</small>
-                  </td>
-                  <td>
-                    <Person {...findPatient(r.patientId)} />
-                  </td>
-                  <td>{findProfessional(r.professionalId).name}</td>
-                  <td>
-                    <span className="room-number">
-                      {findRoom(r.roomId).number}
-                    </span>
-                  </td>
-                  <td>
-                    <Badge>{r.status}</Badge>
-                  </td>
-                </>
-              )}
+              {c.row(r)}
               <td>
                 <RowLink to={`/${type}/${r.id}`} />
               </td>
@@ -154,10 +170,7 @@ export default function Directory({ type }) {
         />
         <div className="panel-footer">
           <span>
-            Exibindo {c.data.length} de {c.data.length} registros
-          </span>
-          <span className="pagination">
-            Página <strong>1</strong> de 1
+            Exibindo {rows.length} de {all.length} registros
           </span>
         </div>
       </Panel>
