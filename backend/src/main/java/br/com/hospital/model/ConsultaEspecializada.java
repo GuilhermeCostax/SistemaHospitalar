@@ -4,11 +4,22 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 import br.com.hospital.enums.Especialidade;
+import br.com.hospital.exception.ProfissionalIncompativelException;
 import br.com.hospital.exception.RegraNegocioException;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
+@Entity
+@DiscriminatorValue("ESPECIALIZADA")
 public class ConsultaEspecializada extends Consulta {
 
+    @Enumerated(EnumType.STRING)
     private Especialidade especialidade;
+
+    protected ConsultaEspecializada() {
+    }
 
     public ConsultaEspecializada(Paciente paciente, Profissional medico, LocalDate data, LocalTime hora,
                                  String motivo, Especialidade especialidade) {
@@ -24,11 +35,11 @@ public class ConsultaEspecializada extends Consulta {
         }
         // a especialidade do medico precisa bater com a da consulta
         if (!(medico instanceof MedicoEspecialista)) {
-            throw new RegraNegocioException("Consulta especializada deve ser realizada por um médico especialista.");
+            throw new ProfissionalIncompativelException("Consulta especializada deve ser realizada por um médico especialista.");
         }
         MedicoEspecialista especialista = (MedicoEspecialista) medico;
         if (especialista.getEspecialidade() != especialidade) {
-            throw new RegraNegocioException("O médico é especialista em "
+            throw new ProfissionalIncompativelException("O médico é especialista em "
                     + especialista.getEspecialidade().getDescricao()
                     + " e não pode atender " + especialidade.getDescricao() + ".");
         }

@@ -2,11 +2,19 @@ package br.com.hospital.model;
 
 import java.time.LocalDate;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+
+@Entity
 public class Paciente extends Pessoa {
 
+    @Column(nullable = false, unique = true)
     private String cpf;
     private LocalDate dataNascimento;
     private String endereco;
+
+    protected Paciente() {
+    }
 
     public Paciente(String nome, String cpf, LocalDate dataNascimento, String telefone, String email, String endereco) {
         super(nome, telefone, email);

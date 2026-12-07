@@ -15,8 +15,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.hospital.dto.EmergenciaRequest;
 import br.com.hospital.dto.IniciarEmergenciaRequest;
+import br.com.hospital.enums.PrioridadeEmergencia;
 import br.com.hospital.enums.StatusEmergencia;
 import br.com.hospital.model.AtendimentoEmergencia;
+import br.com.hospital.pesquisa.OrdemEmergencia;
 import br.com.hospital.service.EmergenciaService;
 import jakarta.validation.Valid;
 
@@ -30,10 +32,12 @@ public class EmergenciaController {
         this.service = service;
     }
 
-    // ?status=AGUARDANDO_AVALIACAO mostra a fila de espera
+    // ?status=AGUARDANDO_AVALIACAO mostra a fila de espera; por padrao ordena pela prioridade
     @GetMapping
-    public List<AtendimentoEmergencia> listar(@RequestParam(required = false) StatusEmergencia status) {
-        return service.listar(status);
+    public List<AtendimentoEmergencia> listar(@RequestParam(required = false) StatusEmergencia status,
+                                              @RequestParam(required = false) PrioridadeEmergencia prioridade,
+                                              @RequestParam(defaultValue = "PRIORIDADE") OrdemEmergencia ordenarPor) {
+        return service.listar(status, prioridade, ordenarPor);
     }
 
     @GetMapping("/{id}")

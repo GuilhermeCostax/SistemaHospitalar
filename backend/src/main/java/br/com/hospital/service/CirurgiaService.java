@@ -3,34 +3,45 @@ package br.com.hospital.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.CirurgiaRequest;
-import br.com.hospital.enums.StatusCirurgia;
+import br.com.hospital.dto.FiltroAtendimento;
+import br.com.hospital.pesquisa.OrdemAtendimento;
+import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.exception.NaoEncontradoException;
-import br.com.hospital.exception.RegraNegocioException;
 import br.com.hospital.model.Cirurgiao;
 import br.com.hospital.model.Paciente;
 import br.com.hospital.model.ProcedimentoCirurgico;
-import br.com.hospital.repository.CirurgiaRepository;
+import br.com.hospital.model.SalaCirurgica;
 
 @Service
+@Transactional
 public class CirurgiaService {
 
-    private final CirurgiaRepository repository;
+    private final Repositorio<ProcedimentoCirurgico> repository;
     private final PacienteService pacienteService;
     private final ProfissionalService profissionalService;
+    private final SalaCirurgicaService salaService;
+    private final AgendaService agendaService;
 
-    public CirurgiaService(CirurgiaRepository repository, PacienteService pacienteService,
-                           ProfissionalService profissionalService) {
+    public CirurgiaService(Repositorio<ProcedimentoCirurgico> repository, PacienteService pacienteService,
+                           ProfissionalService profissionalService, SalaCirurgicaService salaService,
+                           AgendaService agendaService) {
         this.repository = repository;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
+        this.salaService = salaService;
+        this.agendaService = agendaService;
     }
 
-    public List<ProcedimentoCirurgico> listar(StatusCirurgia status) {
-        return repository.listar().stream()
-                .filter(c -> status == null || c.getStatus() == status)
-                .toList();
+    public List<ProcedimentoCirurgico> listar(FiltroAtendimento filtro, Long salaId, OrdemAtendimento ordem) {
+        return Pesquisa.em(repository.listar())
+                .filtrar(filtro.criterio())
+                .filtrarSeInformado(salaId, id -> (ProcedimentoCirurgico p) -> p.getSala().getId().equals(id))
+                .ordenar(ordem.comparador())
+                .listar();
     }
 
     public ProcedimentoCirurgico buscar(Long id) {
@@ -42,15 +53,15 @@ public class CirurgiaService {
         Paciente paciente = pacienteService.buscar(dados.pacienteId());
         Cirurgiao cirurgiao = profissionalService.buscarCirurgiao(dados.cirurgiaoId());
 
-        ProcedimentoCirurgico procedimento = new ProcedimentoCirurgico(paciente, cirurgiao,
-                dados.dataPrevista(), dados.horaPrevista(), dados.descricao(), dados.tipo(),
-                dados.observacoesPreOperatorias());
+        SalaCirurgica sala = salaService.buscar(dados.salaId());
+
+        ProcedimentoCirurgico procedimento = new ProcedimentoCirurgico(paciente, cirurgiao, sala,
+                dados.dataPrevista(), dados.horaPrevista(), dados.duracaoMinutos(), dados.descricao(),
+                dados.tipo(), dados.observacoesPreOperatorias());
         procedimento.validarCondicoes();
 
-        // o cirurgiao nao pode estar em duas cirurgias no mesmo horario
-        if (cirurgiao.temProcedimentoEm(dados.dataPrevista(), dados.horaPrevista())) {
-            throw new RegraNegocioException("O cirurgião já possui um procedimento neste dia e horário.");
-        }
+        // cirurgiao, paciente e sala precisam estar livres durante todo o periodo
+        agendaService.validarAgendamento(procedimento);
 
         repository.salvar(procedimento);
         cirurgiao.registrarProcedimento(procedimento);

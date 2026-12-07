@@ -1,1 +1,3 @@
 target/
+# arquivos do banco H2 gerados ao rodar a aplicacao
+data/

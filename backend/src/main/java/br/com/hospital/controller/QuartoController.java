@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.hospital.dto.QuartoRequest;
+import br.com.hospital.enums.TipoQuarto;
 import br.com.hospital.model.Quarto;
 import br.com.hospital.service.QuartoService;
 import jakarta.validation.Valid;
@@ -29,10 +30,17 @@ public class QuartoController {
         this.service = service;
     }
 
-    // GET /quartos?disponiveis=true mostra so quartos com vaga
+    // GET /quartos?disponiveis=true&tipo=UTI mostra so quartos com vaga (do tipo, se informado)
     @GetMapping
-    public List<Quarto> listar(@RequestParam(defaultValue = "false") boolean disponiveis) {
-        return service.listar(disponiveis);
+    public List<Quarto> listar(@RequestParam(defaultValue = "false") boolean disponiveis,
+                               @RequestParam(required = false) TipoQuarto tipo) {
+        return service.listar(disponiveis, tipo);
+    }
+
+    // quartos que podem receber uma nova internacao agora
+    @GetMapping("/disponiveis")
+    public List<Quarto> listarDisponiveis(@RequestParam(required = false) TipoQuarto tipo) {
+        return service.listar(true, tipo);
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,6 @@
 package br.com.hospital.controller;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.hospital.dto.CirurgiaRequest;
+import br.com.hospital.dto.FiltroAtendimento;
+import br.com.hospital.pesquisa.OrdemAtendimento;
 import br.com.hospital.dto.ObservacoesRequest;
 import br.com.hospital.enums.StatusCirurgia;
 import br.com.hospital.model.ProcedimentoCirurgico;
@@ -30,9 +33,18 @@ public class CirurgiaController {
         this.service = service;
     }
 
+    // GET /cirurgias?status=&cirurgiaoId=&pacienteId=&salaId=&de=&ate=&ordenarPor=DATA (todos opcionais)
     @GetMapping
-    public List<ProcedimentoCirurgico> listar(@RequestParam(required = false) StatusCirurgia status) {
-        return service.listar(status);
+    public List<ProcedimentoCirurgico> listar(@RequestParam(required = false) StatusCirurgia status,
+                                              @RequestParam(required = false) Long cirurgiaoId,
+                                              @RequestParam(required = false) Long pacienteId,
+                                              @RequestParam(required = false) Long salaId,
+                                              @RequestParam(required = false) LocalDate de,
+                                              @RequestParam(required = false) LocalDate ate,
+                                              @RequestParam(defaultValue = "DATA") OrdemAtendimento ordenarPor) {
+        FiltroAtendimento filtro = new FiltroAtendimento(pacienteId, cirurgiaoId,
+                status == null ? null : status.name(), null, de, ate);
+        return service.listar(filtro, salaId, ordenarPor);
     }
 
     @GetMapping("/{id}")

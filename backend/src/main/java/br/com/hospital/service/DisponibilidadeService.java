@@ -1,33 +1,35 @@
 package br.com.hospital.service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.com.hospital.enums.CategoriaProfissional;
 import br.com.hospital.enums.Especialidade;
 import br.com.hospital.exception.RegraNegocioException;
-import br.com.hospital.model.Cirurgiao;
+import br.com.hospital.model.Consulta;
 import br.com.hospital.model.MedicoEspecialista;
 import br.com.hospital.model.Profissional;
 
 /**
  * Responde quais profissionais estao livres em um dia e horario,
  * filtrando por area de atuacao (especialidade) ou categoria.
- * Fica separado do ProfissionalService para nao criar dependencia
- * circular com o ConsultaService.
+ * Considera livre quem consegue receber uma consulta (30 minutos) a partir do horario.
  */
 @Service
+@Transactional
 public class DisponibilidadeService {
 
     private final ProfissionalService profissionalService;
-    private final ConsultaService consultaService;
+    private final AgendaService agendaService;
 
-    public DisponibilidadeService(ProfissionalService profissionalService, ConsultaService consultaService) {
+    public DisponibilidadeService(ProfissionalService profissionalService, AgendaService agendaService) {
         this.profissionalService = profissionalService;
-        this.consultaService = consultaService;
+        this.agendaService = agendaService;
     }
 
     public List<Profissional> listarDisponiveis(Especialidade especialidade, CategoriaProfissional categoria,
@@ -44,9 +46,7 @@ public class DisponibilidadeService {
     }
 
     public boolean estaLivre(Profissional profissional, LocalDate data, LocalTime hora) {
-        if (consultaService.medicoTemConsulta(profissional.getId(), data, hora)) {
-            return false;
-        }
-        return !(profissional instanceof Cirurgiao c && c.temProcedimentoEm(data, hora));
+        LocalDateTime inicio = LocalDateTime.of(data, hora);
+        return agendaService.profissionalLivre(profissional.getId(), inicio, inicio.plus(Consulta.DURACAO));
     }
 }

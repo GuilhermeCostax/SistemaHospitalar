@@ -1,19 +1,29 @@
 package br.com.hospital.model;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+
+@Entity
+@DiscriminatorValue("CIRURGIAO")
 public class Cirurgiao extends Profissional {
 
     private String areaCirurgica;
 
-    // procedimentos que o cirurgiao realizou / vai realizar
+    // procedimentos que o cirurgiao realizou / vai realizar (lado inverso de ProcedimentoCirurgico.cirurgiao)
     @JsonIgnore
-    private final List<ProcedimentoCirurgico> procedimentos = new ArrayList<>();
+    @OneToMany(mappedBy = "cirurgiao")
+    @OrderBy("id")
+    private List<ProcedimentoCirurgico> procedimentos = new ArrayList<>();
+
+    protected Cirurgiao() {
+    }
 
     public Cirurgiao(String nome, String registro, String telefone, String email, String areaCirurgica) {
         super(nome, registro, telefone, email);
@@ -35,13 +45,6 @@ public class Cirurgiao extends Profissional {
 
     public void registrarProcedimento(ProcedimentoCirurgico procedimento) {
         procedimentos.add(procedimento);
-    }
-
-    /** Verdadeiro se ha um procedimento agendado ou em andamento neste dia e horario. */
-    public boolean temProcedimentoEm(LocalDate data, LocalTime hora) {
-        return procedimentos.stream()
-                .filter(ProcedimentoCirurgico::estaPendente)
-                .anyMatch(p -> p.getData().equals(data) && p.getHora().equals(hora));
     }
 
     /** Verdadeiro se ainda existe algum procedimento agendado ou em andamento. */

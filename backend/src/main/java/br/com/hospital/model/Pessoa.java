@@ -1,10 +1,19 @@
 package br.com.hospital.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.MappedSuperclass;
+
+@MappedSuperclass
 public abstract class Pessoa extends Entidade {
 
+    @Column(nullable = false)
     protected String nome;
     protected String telefone;
     protected String email;
+
+    /** Usado pelo JPA ao carregar do banco. */
+    protected Pessoa() {
+    }
 
     public Pessoa(String nome, String telefone, String email) {
         this.nome = nome;

@@ -32,9 +32,12 @@ public class InternacaoController {
         this.service = service;
     }
 
+    // GET /internacoes?status=&pacienteId=&quartoId= (historico, da mais recente para a mais antiga)
     @GetMapping
-    public List<Internacao> listar(@RequestParam(required = false) StatusInternacao status) {
-        return service.listar(status);
+    public List<Internacao> listar(@RequestParam(required = false) StatusInternacao status,
+                                   @RequestParam(required = false) Long pacienteId,
+                                   @RequestParam(required = false) Long quartoId) {
+        return service.listar(status, pacienteId, quartoId);
     }
 
     @GetMapping("/{id}")
@@ -56,7 +59,7 @@ public class InternacaoController {
 
     @PutMapping("/{id}/trocar-quarto")
     public Internacao trocarQuarto(@PathVariable Long id, @Valid @RequestBody TrocaQuartoRequest dados) {
-        return service.trocarQuarto(id, dados.quartoId());
+        return service.trocarQuarto(id, dados.quartoId(), dados.data());
     }
 
     // corpo opcional: {"dataAlta": "2026-12-10"}

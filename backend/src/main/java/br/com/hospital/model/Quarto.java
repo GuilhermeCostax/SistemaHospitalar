@@ -1,15 +1,28 @@
 package br.com.hospital.model;
 
 import br.com.hospital.enums.TipoQuarto;
+import br.com.hospital.exception.QuartoSemVagasException;
 import br.com.hospital.exception.RegraNegocioException;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
+@Entity
 public class Quarto extends Entidade {
 
+    @Column(nullable = false, unique = true)
     private String numero;
     private String andar;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private TipoQuarto tipo;
     private int capacidade;
+    // quantos pacientes estao internados agora (atualizado ao internar, trocar de quarto e dar alta)
     private int ocupacao = 0;
+
+    protected Quarto() {
+    }
 
     public Quarto(String numero, String andar, TipoQuarto tipo, int capacidade) {
         validarCapacidade(tipo, capacidade);
@@ -49,7 +62,7 @@ public class Quarto extends Entidade {
 
     public void ocupar() {
         if (!temVaga()) {
-            throw new RegraNegocioException("O quarto " + numero + " está lotado.");
+            throw new QuartoSemVagasException("O quarto " + numero + " está lotado.");
         }
         ocupacao++;
     }

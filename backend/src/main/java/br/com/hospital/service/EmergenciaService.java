@@ -1,37 +1,42 @@
 package br.com.hospital.service;
 
-import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.EmergenciaRequest;
+import br.com.hospital.enums.PrioridadeEmergencia;
 import br.com.hospital.enums.StatusEmergencia;
+import br.com.hospital.pesquisa.OrdemEmergencia;
+import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.model.AtendimentoEmergencia;
-import br.com.hospital.repository.EmergenciaRepository;
 
 @Service
+@Transactional
 public class EmergenciaService {
 
-    private final EmergenciaRepository repository;
+    private final Repositorio<AtendimentoEmergencia> repository;
     private final PacienteService pacienteService;
     private final ProfissionalService profissionalService;
 
-    public EmergenciaService(EmergenciaRepository repository, PacienteService pacienteService,
+    public EmergenciaService(Repositorio<AtendimentoEmergencia> repository, PacienteService pacienteService,
                              ProfissionalService profissionalService) {
         this.repository = repository;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
     }
 
-    /** Lista da mais prioritaria para a menos prioritaria; empate resolve por ordem de chegada. */
-    public List<AtendimentoEmergencia> listar(StatusEmergencia status) {
-        return repository.listar().stream()
-                .filter(e -> status == null || e.getStatus() == status)
-                .sorted(Comparator.comparingInt((AtendimentoEmergencia e) -> e.getPrioridade().getNivel()).reversed()
-                        .thenComparing(AtendimentoEmergencia::getId))
-                .toList();
+    /** Filtros opcionais; a ordem vem de fora (PRIORIDADE: mais grave primeiro, empate por chegada). */
+    public List<AtendimentoEmergencia> listar(StatusEmergencia status, PrioridadeEmergencia prioridade,
+                                              OrdemEmergencia ordem) {
+        return Pesquisa.em(repository.listar())
+                .filtrarSeInformado(status, s -> (AtendimentoEmergencia e) -> e.getStatus() == s)
+                .filtrarSeInformado(prioridade, p -> (AtendimentoEmergencia e) -> e.getPrioridade() == p)
+                .ordenar(ordem.comparador())
+                .listar();
     }
 
     public AtendimentoEmergencia buscar(Long id) {

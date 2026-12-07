@@ -1,28 +1,41 @@
 package br.com.hospital.service;
 
+import java.util.Comparator;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import br.com.hospital.repository.Repositorio;
+import br.com.hospital.model.Internacao;
 import br.com.hospital.dto.QuartoRequest;
+import br.com.hospital.enums.TipoQuarto;
+import br.com.hospital.pesquisa.Criterio;
+import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.RegraNegocioException;
 import br.com.hospital.model.Quarto;
-import br.com.hospital.repository.QuartoRepository;
 
 @Service
+@Transactional
 public class QuartoService {
 
-    private final QuartoRepository repository;
+    private final Repositorio<Quarto> repository;
+    private final Repositorio<Internacao> internacaoRepository;
 
-    public QuartoService(QuartoRepository repository) {
+    public QuartoService(Repositorio<Quarto> repository, Repositorio<Internacao> internacaoRepository) {
         this.repository = repository;
+        this.internacaoRepository = internacaoRepository;
     }
 
-    public List<Quarto> listar(boolean apenasDisponiveis) {
-        return repository.listar().stream()
-                .filter(q -> !apenasDisponiveis || q.temVaga())
-                .toList();
+    /** Lista os quartos pelo numero; os filtros sao opcionais (so com vaga e/ou de um tipo). */
+    public List<Quarto> listar(boolean apenasDisponiveis, TipoQuarto tipo) {
+        Criterio<Quarto> comVaga = Quarto::temVaga;
+        return Pesquisa.em(repository.listar())
+                .filtrar(apenasDisponiveis ? comVaga : Criterio.qualquer())
+                .filtrarSeInformado(tipo, t -> (Quarto q) -> q.getTipo() == t)
+                .ordenar(Comparator.comparing(Quarto::getNumero))
+                .listar();
     }
 
     public Quarto buscar(Long id) {
@@ -48,6 +61,12 @@ public class QuartoService {
         Quarto quarto = buscar(id);
         if (quarto.estaOcupado()) {
             throw new RegraNegocioException("O quarto " + quarto.getNumero() + " possui pacientes internados.");
+        }
+        // o historico das internacoes precisa continuar apontando para o quarto utilizado
+        boolean temHistorico = internacaoRepository.listar().stream().anyMatch(i -> i.usouQuarto(id));
+        if (temHistorico) {
+            throw new RegraNegocioException("O quarto " + quarto.getNumero()
+                    + " consta no histórico de internações e não pode ser removido.");
         }
         repository.remover(id);
     }

@@ -3,29 +3,31 @@ package br.com.hospital.service;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import br.com.hospital.model.ProcedimentoCirurgico;
+import br.com.hospital.model.Internacao;
+import br.com.hospital.model.Consulta;
+import br.com.hospital.repository.Repositorio;
+import br.com.hospital.model.AtendimentoEmergencia;
 import br.com.hospital.dto.PacienteRequest;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.RegraNegocioException;
 import br.com.hospital.model.Paciente;
-import br.com.hospital.repository.CirurgiaRepository;
-import br.com.hospital.repository.ConsultaRepository;
-import br.com.hospital.repository.EmergenciaRepository;
-import br.com.hospital.repository.InternacaoRepository;
-import br.com.hospital.repository.PacienteRepository;
 
 @Service
+@Transactional
 public class PacienteService {
 
-    private final PacienteRepository repository;
-    private final ConsultaRepository consultaRepository;
-    private final InternacaoRepository internacaoRepository;
-    private final CirurgiaRepository cirurgiaRepository;
-    private final EmergenciaRepository emergenciaRepository;
+    private final Repositorio<Paciente> repository;
+    private final Repositorio<Consulta> consultaRepository;
+    private final Repositorio<Internacao> internacaoRepository;
+    private final Repositorio<ProcedimentoCirurgico> cirurgiaRepository;
+    private final Repositorio<AtendimentoEmergencia> emergenciaRepository;
 
-    public PacienteService(PacienteRepository repository, ConsultaRepository consultaRepository,
-                           InternacaoRepository internacaoRepository, CirurgiaRepository cirurgiaRepository,
-                           EmergenciaRepository emergenciaRepository) {
+    public PacienteService(Repositorio<Paciente> repository, Repositorio<Consulta> consultaRepository,
+                           Repositorio<Internacao> internacaoRepository, Repositorio<ProcedimentoCirurgico> cirurgiaRepository,
+                           Repositorio<AtendimentoEmergencia> emergenciaRepository) {
         this.repository = repository;
         this.consultaRepository = consultaRepository;
         this.internacaoRepository = internacaoRepository;

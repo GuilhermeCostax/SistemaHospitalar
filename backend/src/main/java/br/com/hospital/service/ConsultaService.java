@@ -5,9 +5,14 @@ import java.time.LocalTime;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.ConsultaRequest;
 import br.com.hospital.dto.EncaminhamentoRequest;
+import br.com.hospital.dto.FiltroAtendimento;
+import br.com.hospital.pesquisa.OrdemAtendimento;
+import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.enums.SituacaoConsulta;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.RegraNegocioException;
@@ -17,27 +22,29 @@ import br.com.hospital.model.ConsultaEspecializada;
 import br.com.hospital.model.ConsultaRotina;
 import br.com.hospital.model.Paciente;
 import br.com.hospital.model.Profissional;
-import br.com.hospital.repository.ConsultaRepository;
 
 @Service
+@Transactional
 public class ConsultaService {
 
-    private final ConsultaRepository repository;
+    private final Repositorio<Consulta> repository;
     private final PacienteService pacienteService;
     private final ProfissionalService profissionalService;
+    private final AgendaService agendaService;
 
-    public ConsultaService(ConsultaRepository repository, PacienteService pacienteService,
-                           ProfissionalService profissionalService) {
+    public ConsultaService(Repositorio<Consulta> repository, PacienteService pacienteService,
+                           ProfissionalService profissionalService, AgendaService agendaService) {
         this.repository = repository;
         this.pacienteService = pacienteService;
         this.profissionalService = profissionalService;
+        this.agendaService = agendaService;
     }
 
-    public List<Consulta> listar(SituacaoConsulta situacao) {
-        if (situacao == null) {
-            return repository.listar();
-        }
-        return repository.listar().stream().filter(c -> c.getSituacao() == situacao).toList();
+    public List<Consulta> listar(FiltroAtendimento filtro, OrdemAtendimento ordem) {
+        return Pesquisa.em(repository.listar())
+                .filtrar(filtro.criterio())
+                .ordenar(ordem.comparador())
+                .listar();
     }
 
     public Consulta buscar(Long id) {
@@ -98,28 +105,22 @@ public class ConsultaService {
     public Consulta remarcar(Long id, LocalDate novaData, LocalTime novaHora) {
         Consulta origem = buscar(id);
         Consulta nova = origem.remarcar(novaData, novaHora);
-        salvarSeValida(nova);
+        // a consulta original vai ser cancelada, entao nao conta como conflito
+        salvarSeValida(nova, origem);
         origem.confirmarRemarcacao(nova);
         repository.salvar(origem);
         return nova;
     }
 
-    /** Verdadeiro se o medico ja tem uma consulta ativa neste dia e horario. */
-    public boolean medicoTemConsulta(Long medicoId, LocalDate data, LocalTime hora) {
-        return repository.listar().stream()
-                .filter(c -> c.getSituacao().estaAtiva())
-                .anyMatch(c -> c.getMedico().getId().equals(medicoId)
-                        && c.getData().equals(data)
-                        && c.getHora().equals(hora));
+    private Consulta salvarSeValida(Consulta consulta) {
+        return salvarSeValida(consulta, null);
     }
 
-    // aplica a validacao da modalidade e verifica se o medico esta livre no horario
-    private Consulta salvarSeValida(Consulta consulta) {
+    // aplica a validacao da modalidade (inclusive a compatibilidade de especialidade)
+    // e verifica na agenda se medico e paciente estao livres no periodo
+    private Consulta salvarSeValida(Consulta consulta, Consulta ignorada) {
         consulta.validarCondicoes();
-
-        if (medicoTemConsulta(consulta.getMedico().getId(), consulta.getData(), consulta.getHora())) {
-            throw new RegraNegocioException("O médico já possui uma consulta neste dia e horário.");
-        }
+        agendaService.validarAgendamento(consulta, ignorada);
         return repository.salvar(consulta);
     }
 }

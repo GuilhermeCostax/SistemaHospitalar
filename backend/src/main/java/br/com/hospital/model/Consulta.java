@@ -1,20 +1,45 @@
 package br.com.hospital.model;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import br.com.hospital.enums.SituacaoConsulta;
 import br.com.hospital.exception.RegraNegocioException;
+import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorColumn;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 
+/** Consultas de rotina e especializadas ficam na tabela "consulta"; "tipo_consulta" diz qual e qual. */
+@Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "tipo_consulta")
 public abstract class Consulta extends Atendimento {
 
+    /** Tempo que uma consulta reserva na agenda do medico e do paciente. */
+    public static final Duration DURACAO = Duration.ofMinutes(30);
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "medico_id")
     protected Profissional medico;
+    @Column(length = 1000)
     protected String motivo;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     protected SituacaoConsulta situacao = SituacaoConsulta.AGENDADA;
     // ligacao entre a consulta original e a consulta gerada pela remarcacao
     private Long consultaOrigemId;
     private Long remarcadaParaId;
+
+    protected Consulta() {
+    }
 
     public Consulta(Paciente paciente, Profissional medico, LocalDate data, LocalTime hora, String motivo) {
         super(paciente, data, hora);
@@ -75,6 +100,31 @@ public abstract class Consulta extends Atendimento {
         if (situacao.estaAtiva()) {
             situacao = SituacaoConsulta.CANCELADA;
         }
+    }
+
+    @Override
+    protected Duration duracaoPrevista() {
+        return DURACAO;
+    }
+
+    @Override
+    public Profissional profissionalResponsavel() {
+        return medico;
+    }
+
+    @Override
+    public boolean ocupaAgenda() {
+        return situacao.estaAtiva();
+    }
+
+    @Override
+    public String situacaoAtual() {
+        return situacao.name();
+    }
+
+    @Override
+    public boolean foiRealizado() {
+        return situacao == SituacaoConsulta.CONCLUIDA;
     }
 
     /** Cada modalidade sabe criar uma copia de si mesma para outra data e horario. */
