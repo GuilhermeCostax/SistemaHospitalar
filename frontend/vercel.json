@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://TROCAR-PELA-URL-DO-RENDER.onrender.com/:path*"
+      "destination": "https://sistema-hospitalar-api-0rzx.onrender.com/:path*"
     }
   ]
 }
