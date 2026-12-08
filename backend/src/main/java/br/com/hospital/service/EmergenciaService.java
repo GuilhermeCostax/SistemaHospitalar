@@ -5,14 +5,14 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.EmergenciaRequest;
 import br.com.hospital.enums.PrioridadeEmergencia;
 import br.com.hospital.enums.StatusEmergencia;
-import br.com.hospital.pesquisa.OrdemEmergencia;
-import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.model.AtendimentoEmergencia;
+import br.com.hospital.pesquisa.OrdemEmergencia;
+import br.com.hospital.pesquisa.Pesquisa;
+import br.com.hospital.repository.Repositorio;
 
 @Service
 @Transactional

@@ -10,11 +10,11 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.repository.Repositorio;
-import br.com.hospital.model.Consulta;
 import br.com.hospital.exception.AtendimentoIndisponivelException;
 import br.com.hospital.model.Atendimento;
+import br.com.hospital.model.Consulta;
 import br.com.hospital.model.ProcedimentoCirurgico;
+import br.com.hospital.repository.Repositorio;
 
 /**
  * Agenda unica do hospital: junta consultas e procedimentos cirurgicos que ainda

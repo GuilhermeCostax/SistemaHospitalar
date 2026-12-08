@@ -46,12 +46,13 @@ export default function RecordDetail({ type }) {
     );
   const [r, extra] = data;
 
-  async function executar(acao) {
+  // executa uma operacao na API; em caso de erro mostra a mensagem do servidor
+  async function executar(acao, depois = reload) {
     setErro(null);
     setBusy(true);
     try {
       await acao();
-      reload();
+      depois();
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -61,18 +62,9 @@ export default function RecordDetail({ type }) {
 
   const mudarSituacao = (situacao) => executar(() => api.put(`/consultas/${id}/situacao`, { situacao }));
 
-  async function excluir() {
-    if (!window.confirm("Excluir este registro do banco de dados?")) return;
-    setErro(null);
-    setBusy(true);
-    try {
-      await api.remove(`/${type}/${id}`);
-      navigate(`/${type}`);
-    } catch (err) {
-      setErro(err.message);
-      setBusy(false);
-    }
-  }
+  const excluir = () =>
+    window.confirm("Excluir este registro do banco de dados?") &&
+    executar(() => api.remove(`/${type}/${id}`), () => navigate(`/${type}`));
 
   const isPerson = ["pacientes", "profissionais"].includes(type);
   const title = isPerson

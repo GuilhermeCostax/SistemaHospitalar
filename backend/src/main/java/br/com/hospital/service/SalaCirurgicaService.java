@@ -8,12 +8,12 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.model.ProcedimentoCirurgico;
-import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.SalaCirurgicaRequest;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.RegraNegocioException;
+import br.com.hospital.model.ProcedimentoCirurgico;
 import br.com.hospital.model.SalaCirurgica;
+import br.com.hospital.repository.Repositorio;
 
 @Service
 @Transactional

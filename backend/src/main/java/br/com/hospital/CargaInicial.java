@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.com.hospital.dto.CirurgiaRequest;
 import br.com.hospital.dto.ConsultaRequest;
@@ -67,6 +68,7 @@ public class CargaInicial implements CommandLineRunner {
     }
 
     @Override
+    @Transactional // tudo ou nada: uma falha no meio nao deixa o banco meio preenchido
     public void run(String... args) {
         if (!pacientes.listar().isEmpty() || !profissionais.listar().isEmpty()) {
             return;

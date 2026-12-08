@@ -8,17 +8,17 @@ import java.time.LocalTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.hospital.model.Profissional;
-import br.com.hospital.model.Consulta;
-import br.com.hospital.model.ProcedimentoCirurgico;
-import br.com.hospital.repository.RepositorioMemoria;
 import br.com.hospital.enums.Especialidade;
+import br.com.hospital.exception.ProfissionalIncompativelException;
 import br.com.hospital.model.Cirurgiao;
 import br.com.hospital.model.ClinicoGeral;
+import br.com.hospital.model.Consulta;
 import br.com.hospital.model.ConsultaRotina;
 import br.com.hospital.model.MedicoEspecialista;
 import br.com.hospital.model.Paciente;
-import br.com.hospital.exception.ProfissionalIncompativelException;
+import br.com.hospital.model.ProcedimentoCirurgico;
+import br.com.hospital.model.Profissional;
+import br.com.hospital.repository.RepositorioMemoria;
 
 /** Compatibilidade do profissional com o procedimento cirurgico e disponibilidade na agenda. */
 class ProfissionalServiceTest {

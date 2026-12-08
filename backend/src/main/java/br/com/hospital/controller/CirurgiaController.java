@@ -16,10 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.hospital.dto.CirurgiaRequest;
 import br.com.hospital.dto.FiltroAtendimento;
-import br.com.hospital.pesquisa.OrdemAtendimento;
 import br.com.hospital.dto.ObservacoesRequest;
 import br.com.hospital.enums.StatusCirurgia;
 import br.com.hospital.model.ProcedimentoCirurgico;
+import br.com.hospital.pesquisa.OrdemAtendimento;
 import br.com.hospital.service.CirurgiaService;
 import jakarta.validation.Valid;
 

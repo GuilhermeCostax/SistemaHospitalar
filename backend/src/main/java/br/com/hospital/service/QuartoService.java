@@ -6,15 +6,15 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.repository.Repositorio;
-import br.com.hospital.model.Internacao;
 import br.com.hospital.dto.QuartoRequest;
 import br.com.hospital.enums.TipoQuarto;
-import br.com.hospital.pesquisa.Criterio;
-import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.RegraNegocioException;
+import br.com.hospital.model.Internacao;
 import br.com.hospital.model.Quarto;
+import br.com.hospital.pesquisa.Criterio;
+import br.com.hospital.pesquisa.Pesquisa;
+import br.com.hospital.repository.Repositorio;
 
 @Service
 @Transactional

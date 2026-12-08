@@ -7,16 +7,16 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.AtualizacaoInternacaoRequest;
 import br.com.hospital.dto.InternacaoRequest;
 import br.com.hospital.enums.StatusInternacao;
-import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.InternacaoSimultaneaException;
+import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.model.Internacao;
 import br.com.hospital.model.Paciente;
 import br.com.hospital.model.Profissional;
 import br.com.hospital.model.Quarto;
+import br.com.hospital.repository.Repositorio;
 
 @Service
 @Transactional

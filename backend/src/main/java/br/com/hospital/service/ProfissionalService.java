@@ -5,21 +5,21 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.model.Internacao;
-import br.com.hospital.model.Consulta;
-import br.com.hospital.repository.Repositorio;
-import br.com.hospital.model.AtendimentoEmergencia;
 import br.com.hospital.dto.ProfissionalRequest;
 import br.com.hospital.enums.Especialidade;
 import br.com.hospital.enums.StatusEmergencia;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.ProfissionalIncompativelException;
 import br.com.hospital.exception.RegraNegocioException;
+import br.com.hospital.model.AtendimentoEmergencia;
 import br.com.hospital.model.Cirurgiao;
 import br.com.hospital.model.ClinicoGeral;
+import br.com.hospital.model.Consulta;
+import br.com.hospital.model.Internacao;
 import br.com.hospital.model.MedicoEspecialista;
 import br.com.hospital.model.ProcedimentoCirurgico;
 import br.com.hospital.model.Profissional;
+import br.com.hospital.repository.Repositorio;
 
 @Service
 @Transactional

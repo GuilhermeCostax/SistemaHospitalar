@@ -8,8 +8,6 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.repository.Repositorio;
-import br.com.hospital.model.Consulta;
 import br.com.hospital.dto.FiltroAtendimento;
 import br.com.hospital.dto.Indicadores.AtendimentosDoProfissional;
 import br.com.hospital.dto.Indicadores.OcupacaoQuartos;
@@ -17,12 +15,14 @@ import br.com.hospital.dto.Indicadores.Painel;
 import br.com.hospital.dto.Indicadores.QuantidadeNoPeriodo;
 import br.com.hospital.exception.RegraNegocioException;
 import br.com.hospital.model.Atendimento;
+import br.com.hospital.model.Consulta;
 import br.com.hospital.model.Profissional;
 import br.com.hospital.model.Quarto;
 import br.com.hospital.pesquisa.Criterio;
 import br.com.hospital.pesquisa.CriteriosAtendimento;
 import br.com.hospital.pesquisa.OrdemAtendimento;
 import br.com.hospital.pesquisa.Pesquisa;
+import br.com.hospital.repository.Repositorio;
 
 /**
  * Indicadores gerenciais. Todos sao montados com a mesma {@link Pesquisa}:
@@ -64,14 +64,13 @@ public class IndicadorService {
 
     public OcupacaoQuartos ocupacaoQuartos() {
         List<Quarto> quartos = quartoRepository.listar();
-        Criterio<Quarto> todos = Criterio.qualquer();
         Criterio<Quarto> comVaga = Quarto::temVaga;
         Criterio<Quarto> comPaciente = Quarto::estaOcupado;
 
         int leitosTotais = Pesquisa.em(quartos).somar(Quarto::getCapacidade);
         int leitosOcupados = Pesquisa.em(quartos).somar(Quarto::getOcupacao);
         return new OcupacaoQuartos(
-                Pesquisa.em(quartos).filtrar(todos).contar(),
+                quartos.size(),
                 Pesquisa.em(quartos).filtrar(comVaga).contar(),
                 Pesquisa.em(quartos).filtrar(comVaga.negado()).contar(),
                 Pesquisa.em(quartos).filtrar(comPaciente).contar(),

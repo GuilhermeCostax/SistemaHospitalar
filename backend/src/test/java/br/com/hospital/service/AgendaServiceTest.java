@@ -8,7 +8,6 @@ import java.time.LocalTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.hospital.repository.RepositorioMemoria;
 import br.com.hospital.enums.SituacaoConsulta;
 import br.com.hospital.enums.TipoCirurgia;
 import br.com.hospital.exception.AtendimentoIndisponivelException;
@@ -20,6 +19,7 @@ import br.com.hospital.model.Entidade;
 import br.com.hospital.model.Paciente;
 import br.com.hospital.model.ProcedimentoCirurgico;
 import br.com.hospital.model.SalaCirurgica;
+import br.com.hospital.repository.RepositorioMemoria;
 
 /** Regras de disponibilidade: profissional, paciente e sala cirurgica nao podem ter periodos sobrepostos. */
 class AgendaServiceTest {

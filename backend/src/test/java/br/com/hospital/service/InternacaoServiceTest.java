@@ -7,21 +7,21 @@ import java.time.LocalDate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import br.com.hospital.model.Profissional;
-import br.com.hospital.model.Consulta;
-import br.com.hospital.model.AtendimentoEmergencia;
-import br.com.hospital.model.ProcedimentoCirurgico;
-import br.com.hospital.repository.RepositorioMemoria;
 import br.com.hospital.dto.InternacaoRequest;
 import br.com.hospital.enums.StatusInternacao;
 import br.com.hospital.enums.TipoQuarto;
 import br.com.hospital.exception.InternacaoSimultaneaException;
 import br.com.hospital.exception.QuartoSemVagasException;
 import br.com.hospital.exception.RegraNegocioException;
+import br.com.hospital.model.AtendimentoEmergencia;
 import br.com.hospital.model.ClinicoGeral;
+import br.com.hospital.model.Consulta;
 import br.com.hospital.model.Internacao;
 import br.com.hospital.model.Paciente;
+import br.com.hospital.model.ProcedimentoCirurgico;
+import br.com.hospital.model.Profissional;
 import br.com.hospital.model.Quarto;
+import br.com.hospital.repository.RepositorioMemoria;
 
 /**
  * Regras de internacao testadas no service, sem subir o Spring: vagas, capacidade

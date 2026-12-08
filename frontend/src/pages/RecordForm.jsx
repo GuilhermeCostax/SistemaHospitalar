@@ -240,6 +240,11 @@ function CamposConsulta({ form }) {
   const { data, error } = usePessoas();
   const [pacientes, profissionais] = data ?? [[], []];
   const v = form.values;
+  // mudar o tipo ou a especialidade troca a lista de medicos, entao a escolha anterior e descartada
+  const mudaListaDeMedicos = (name, value) => {
+    form.set(name, value);
+    form.set("medicoId", "");
+  };
   // rotina so com clinico geral; especializada so com especialista da especialidade escolhida
   const medicos = profissionais.filter((p) =>
     v.tipo === "ROTINA"
@@ -252,13 +257,19 @@ function CamposConsulta({ form }) {
       <Field
         label="Tipo de consulta"
         {...form.bind("tipo")}
+        onChange={mudaListaDeMedicos}
         options={[
           { value: "ROTINA", label: "Consulta de rotina (clínico geral)" },
           { value: "ESPECIALIZADA", label: "Consulta especializada" },
         ]}
       />
       {v.tipo === "ESPECIALIZADA" ? (
-        <Field label="Especialidade" {...form.bind("especialidade")} options={asOptions(especialidades)} />
+        <Field
+          label="Especialidade"
+          {...form.bind("especialidade")}
+          onChange={mudaListaDeMedicos}
+          options={asOptions(especialidades)}
+        />
       ) : (
         <div />
       )}

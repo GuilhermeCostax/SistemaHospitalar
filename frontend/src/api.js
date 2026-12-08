@@ -8,6 +8,7 @@ const BASE = import.meta.env.VITE_API_URL ?? "/api";
 export class ApiError extends Error {
   constructor(message, status, tipo) {
     super(message);
+    this.name = "ApiError";
     this.status = status;
     this.tipo = tipo;
   }
@@ -80,7 +81,7 @@ export function useLoad(loader, deps = []) {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // deps vem de quem chama; loader muda a cada renderizacao e por isso nao entra na lista
   }, [...deps, version]);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
   return { ...state, reload };

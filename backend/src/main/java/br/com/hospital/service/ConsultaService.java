@@ -7,12 +7,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.com.hospital.repository.Repositorio;
 import br.com.hospital.dto.ConsultaRequest;
 import br.com.hospital.dto.EncaminhamentoRequest;
 import br.com.hospital.dto.FiltroAtendimento;
-import br.com.hospital.pesquisa.OrdemAtendimento;
-import br.com.hospital.pesquisa.Pesquisa;
 import br.com.hospital.enums.SituacaoConsulta;
 import br.com.hospital.exception.NaoEncontradoException;
 import br.com.hospital.exception.RegraNegocioException;
@@ -22,6 +19,9 @@ import br.com.hospital.model.ConsultaEspecializada;
 import br.com.hospital.model.ConsultaRotina;
 import br.com.hospital.model.Paciente;
 import br.com.hospital.model.Profissional;
+import br.com.hospital.pesquisa.OrdemAtendimento;
+import br.com.hospital.pesquisa.Pesquisa;
+import br.com.hospital.repository.Repositorio;
 
 @Service
 @Transactional
